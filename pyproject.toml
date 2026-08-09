@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "contractkit"
+version = "0.2.0"
+description = "A Python library for contract analysis using LLMs"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [
+    { name = "Shubham Kaushik", email = "eskaykaushik2@gmail.com" }
+]
+keywords = ["contracts", "legal", "ai", "llm", "openai", "pdf"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "openai",
+    "PyPDF2",
+    "python-dotenv",
+]
+
+[project.urls]
+Homepage = "https://github.com/Eskaykaushik/contractKit"
+Repository = "https://github.com/Eskaykaushik/contractKit"
+
+[tool.setuptools.packages.find]
+include = ["contractKit*"]
