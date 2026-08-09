@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "contractkit"
-version = "0.2.0"
+version = "0.3.0"
 description = "A Python library for contract analysis using LLMs"
 readme = "README.md"
 requires-python = ">=3.8"
 authors = [
     { name = "Shubham Kaushik", email = "eskaykaushik2@gmail.com" }
 ]
-keywords = ["contracts", "legal", "ai", "llm", "openai", "pdf"]
+keywords = ["contracts", "legal", "ai", "llm", "openai", "anthropic", "gemini", "pdf"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
@@ -25,6 +25,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+openai = ["openai"]
+anthropic = ["anthropic"]
+groq = ["groq"]
+gemini = ["google-generativeai"]
+ollama = ["ollama"]
+llms = ["openai", "anthropic", "groq", "google-generativeai", "ollama"]
 ocr = ["pypdfium2", "pytesseract", "Pillow"]
 dev = ["pytest"]
 

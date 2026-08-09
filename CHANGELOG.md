@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.3.0] - 2026-08-09
+
+### Added
+
+- **Multi-provider support** via a common `LLMProvider` protocol:
+  OpenAI, Anthropic Claude, Groq, Google Gemini, and local Ollama.
+  OpenAI-compatible endpoints supported through `base_url`.
+- `create_provider()` registry and per-provider extras
+  (`contractkit[anthropic]`, `[groq]`, `[gemini]`, `[ollama]`, `[llms]`).
+- **Async API**: `extract_clauses_async`, `summarize_contract_async`,
+  `analyze_async`, and async provider methods (`agenerate`).
+- **Retry with exponential backoff** on rate limits and connection errors
+  (configurable via `max_retries`).
+- **Response caching**: `MemoryCache` and `DiskCache` behind a `BaseCache`
+  interface, wired into `ContractClient`.
+- **Long-document support**: `chunk_text()` and automatic chunked
+  summarization for contracts that exceed the token budget.
+- Error hierarchy extensions: `ProviderError`, `ProviderRateLimitError`,
+  `ProviderConnectionError`.
+
+### Changed
+
+- `ContractClient` now takes a `provider=` instead of `api_key=`/`model=`
+  (OpenAI is the default provider, so existing code keeps working).
+- Module-level functions accept `provider=` instead of `api_key=`
+  (**breaking** if you passed `api_key` directly; pass `create_provider("openai", api_key=...)` instead).
+- `openai` remains a core dependency; other SDKs are optional extras.
+
 ## [0.2.0] - 2026-08-09
 
 ### Added

@@ -16,3 +16,15 @@ class MalformedModelOutputError(ContractKitError):
 
 class PdfReadError(ContractKitError):
     """A PDF could not be read or OCR'd."""
+
+
+class ProviderError(ContractKitError):
+    """An LLM provider failed."""
+
+
+class ProviderRateLimitError(ProviderError):
+    """The provider returned a rate-limit (429) response."""
+
+
+class ProviderConnectionError(ProviderError):
+    """The provider could not be reached."""

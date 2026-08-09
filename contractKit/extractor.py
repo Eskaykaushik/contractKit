@@ -1,80 +1,19 @@
 from __future__ import annotations
 
 import json
-import os
-from typing import Any, List, Optional
+from typing import List, Optional
 
-from openai import OpenAI
-
-from .errors import (
-    ContractKitError,
-    ContextLengthError,
-    InvalidApiKeyError,
-    MalformedModelOutputError,
-)
+from .constants import DEFAULT_MODEL, DEFAULT_TEMPERATURE, MAX_TEXT_CHARS
+from .errors import MalformedModelOutputError
 from .models import Clause
 
-DEFAULT_MODEL = "gpt-4o-mini"
-DEFAULT_TEMPERATURE = 0.3
-MAX_TEXT_CHARS = 100_000
-
-EXTRACT_PROMPT = """\
-You are a legal assistant. Extract all key clauses from the following contract text.
-
-For each clause, return an object with:
-- type: a label such as Termination, Confidentiality, Payment
-- text: the actual clause text
-- summary: a short explanation
-
-Respond with a single JSON object in this exact shape:
-{"clauses": [{"type": "...", "text": "...", "summary": "..."}]}
-
-Contract Text:
-\"\"\"__CONTRACT_TEXT__\"\"\"
-"""
+DEFAULT_MODEL = DEFAULT_MODEL
+DEFAULT_TEMPERATURE = DEFAULT_TEMPERATURE
+MAX_TEXT_CHARS = MAX_TEXT_CHARS
 
 
-def _openai_client(api_key: Optional[str]) -> OpenAI:
-    key = api_key or os.getenv("OPENAI_API_KEY")
-    return OpenAI(api_key=key)
-
-
-def _map_error(exc: Exception) -> ContractKitError:
-    import openai
-
-    if isinstance(exc, openai.AuthenticationError):
-        return InvalidApiKeyError("Invalid or missing OpenAI API key.")
-    if isinstance(exc, openai.RateLimitError):
-        return ContractKitError("OpenAI API rate limit exceeded. Try again later.")
-    if isinstance(exc, openai.APIConnectionError):
-        return ContractKitError("Could not connect to the OpenAI API.")
-
-    message = str(exc).lower()
-    if "maximum context length" in message or "context_length" in message:
-        return ContextLengthError("Contract text exceeds the model's context window.")
-
-    return ContractKitError(f"OpenAI request failed: {exc}")
-
-
-def _generate(
-    client: Any,
-    prompt: str,
-    model: str,
-    temperature: float,
-) -> str:
-    try:
-        response = client.chat.completions.create(
-            model=model,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=temperature,
-            response_format={"type": "json_object"},
-        )
-        return response.choices[0].message.content or ""
-    except Exception as exc:
-        raise _map_error(exc) from exc
-
-
-def _parse_clauses(content: str) -> List[Clause]:
+def parse_clauses(content: str) -> List[Clause]:
+    """Parse a model JSON response into a list of :class:`Clause` objects."""
     try:
         data = json.loads(content)
     except json.JSONDecodeError as exc:
@@ -105,32 +44,44 @@ def _parse_clauses(content: str) -> List[Clause]:
 def extract_clauses(
     contract_text: str,
     api_key: Optional[str] = None,
-    model: str = DEFAULT_MODEL,
-    temperature: float = DEFAULT_TEMPERATURE,
+    model: Optional[str] = None,
+    temperature: Optional[float] = None,
     max_text_chars: int = MAX_TEXT_CHARS,
-    _client: Optional[Any] = None,
+    provider=None,
 ) -> List[Clause]:
     """Extract structured clauses from contract text using an LLM.
 
-    Returns a list of :class:`Clause` objects. The API key is optional when
-    the ``OPENAI_API_KEY`` environment variable is set.
+    Returns a list of :class:`Clause` objects. Defaults to the OpenAI provider;
+    pass a ``provider`` (from :func:`create_provider`) for Anthropic, Groq,
+    Gemini, Ollama, or an OpenAI-compatible endpoint.
     """
-    if not contract_text or not contract_text.strip():
-        raise ValueError("contract_text must not be empty.")
+    from .client import ContractClient
 
-    text = contract_text.strip()[:max_text_chars]
-    client = _client or _openai_client(api_key)
-    prompt = EXTRACT_PROMPT.replace("__CONTRACT_TEXT__", text)
+    client = ContractClient(
+        provider=provider,
+        api_key=api_key,
+        model=model,
+        temperature=temperature,
+        max_text_chars=max_text_chars,
+    )
+    return client.extract_clauses(contract_text)
 
-    content = _generate(client, prompt, model, temperature)
 
-    try:
-        return _parse_clauses(content)
-    except MalformedModelOutputError:
-        retry = _generate(
-            client,
-            prompt + "\n\nReturn ONLY valid JSON, no prose.",
-            model,
-            temperature,
-        )
-        return _parse_clauses(retry)
+async def extract_clauses_async(
+    contract_text: str,
+    api_key: Optional[str] = None,
+    model: Optional[str] = None,
+    temperature: Optional[float] = None,
+    max_text_chars: int = MAX_TEXT_CHARS,
+    provider=None,
+) -> List[Clause]:
+    from .client import ContractClient
+
+    client = ContractClient(
+        provider=provider,
+        api_key=api_key,
+        model=model,
+        temperature=temperature,
+        max_text_chars=max_text_chars,
+    )
+    return await client.extract_clauses_async(contract_text)

@@ -1,30 +1,18 @@
 from __future__ import annotations
 
 import json
-from typing import Any, List, Optional
+from typing import List, Optional
 
+from .constants import DEFAULT_MODEL, DEFAULT_TEMPERATURE, MAX_TEXT_CHARS
 from .errors import MalformedModelOutputError
-from .extractor import (
-    DEFAULT_MODEL,
-    DEFAULT_TEMPERATURE,
-    MAX_TEXT_CHARS,
-    _generate,
-    _openai_client,
-)
 
-SUMMARY_PROMPT = """\
-You are a legal assistant. Summarize the following contract text in 5-7 concise
-bullet points for a business user.
-
-Respond with a single JSON object in this exact shape:
-{"summary": ["bullet one", "bullet two", ...]}
-
-Contract Text:
-\"\"\"__CONTRACT_TEXT__\"\"\"
-"""
+DEFAULT_MODEL = DEFAULT_MODEL
+DEFAULT_TEMPERATURE = DEFAULT_TEMPERATURE
+MAX_TEXT_CHARS = MAX_TEXT_CHARS
 
 
-def _parse_summary(content: str) -> List[str]:
+def parse_summary(content: str) -> List[str]:
+    """Parse a model JSON response into a list of summary bullet points."""
     try:
         data = json.loads(content)
     except json.JSONDecodeError as exc:
@@ -49,32 +37,43 @@ def _parse_summary(content: str) -> List[str]:
 def summarize_contract(
     contract_text: str,
     api_key: Optional[str] = None,
-    model: str = DEFAULT_MODEL,
-    temperature: float = DEFAULT_TEMPERATURE,
+    model: Optional[str] = None,
+    temperature: Optional[float] = None,
     max_text_chars: int = MAX_TEXT_CHARS,
-    _client: Optional[Any] = None,
+    provider=None,
 ) -> List[str]:
     """Summarize contract text into business-friendly bullet points.
 
-    Returns a list of strings. The API key is optional when the
-    ``OPENAI_API_KEY`` environment variable is set.
+    Returns a list of strings. Defaults to the OpenAI provider; pass a
+    ``provider`` for Anthropic, Groq, Gemini, or Ollama.
     """
-    if not contract_text or not contract_text.strip():
-        raise ValueError("contract_text must not be empty.")
+    from .client import ContractClient
 
-    text = contract_text.strip()[:max_text_chars]
-    client = _client or _openai_client(api_key)
-    prompt = SUMMARY_PROMPT.replace("__CONTRACT_TEXT__", text)
+    client = ContractClient(
+        provider=provider,
+        api_key=api_key,
+        model=model,
+        temperature=temperature,
+        max_text_chars=max_text_chars,
+    )
+    return client.summarize_contract(contract_text)
 
-    content = _generate(client, prompt, model, temperature)
 
-    try:
-        return _parse_summary(content)
-    except MalformedModelOutputError:
-        retry = _generate(
-            client,
-            prompt + "\n\nReturn ONLY valid JSON, no prose.",
-            model,
-            temperature,
-        )
-        return _parse_summary(retry)
+async def summarize_contract_async(
+    contract_text: str,
+    api_key: Optional[str] = None,
+    model: Optional[str] = None,
+    temperature: Optional[float] = None,
+    max_text_chars: int = MAX_TEXT_CHARS,
+    provider=None,
+) -> List[str]:
+    from .client import ContractClient
+
+    client = ContractClient(
+        provider=provider,
+        api_key=api_key,
+        model=model,
+        temperature=temperature,
+        max_text_chars=max_text_chars,
+    )
+    return await client.summarize_contract_async(contract_text)
