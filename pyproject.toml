@@ -20,13 +20,20 @@ classifiers = [
 ]
 dependencies = [
     "openai",
-    "PyPDF2",
+    "pypdf",
     "python-dotenv",
 ]
+
+[project.optional-dependencies]
+ocr = ["pypdfium2", "pytesseract", "Pillow"]
+dev = ["pytest"]
 
 [project.urls]
 Homepage = "https://github.com/Eskaykaushik/contractKit"
 Repository = "https://github.com/Eskaykaushik/contractKit"
 
 [tool.setuptools.packages.find]
-include = ["contractKit*"]
+include = ["contractKit*", "contractkit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

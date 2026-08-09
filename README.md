@@ -8,9 +8,9 @@ A simple Python library for contract intelligence using LLMs.
 
 ## Features
 
-- Extract text from PDF contracts
+- Extract text from PDF contracts, with an OCR fallback for scanned documents
 - Parse and clean contract text into clauses
-- Extract key clauses using OpenAI
+- Extract structured clauses using OpenAI
 - Summarize contracts for business understanding
 
 ## Installation
@@ -18,40 +18,64 @@ A simple Python library for contract intelligence using LLMs.
 Requires Python 3.8 or later.
 
 ```bash
-pip install contractkit
+pip install contractkit            # core
+pip install contractkit[ocr]       # + OCR fallback for scanned PDFs
 ```
 
 ## Usage
 
 ```python
-from contractKit import read_pdf, split_into_clauses, extract_clauses, summarize_contract
+from contractkit import ContractClient, read_pdf
 
-# 1. Read text from a PDF
+client = ContractClient()  # uses OPENAI_API_KEY
+
 text = read_pdf("contract.pdf")
+clauses = client.extract_clauses(text)
+summary = client.summarize_contract(text)
 
-# 2. Split into clauses locally, no API needed
-clauses = split_into_clauses(text)
+# Or run the whole pipeline in one call:
+result = client.analyze(text)
+result.clauses  # list[Clause] with .type, .text, .summary
+result.summary  # list[str] bullet points
+```
 
-# 3. Extract structured clauses with an LLM
-clauses = extract_clauses(text, api_key="sk-...")
+The module-level functions also work directly:
 
-# 4. Summarize for business understanding
-summary = summarize_contract(text, api_key="sk-...")
+```python
+from contractkit import extract_clauses, summarize_contract
+
+clauses = extract_clauses(text, api_key="sk-...")  # or rely on OPENAI_API_KEY
+```
+
+### Configuration
+
+```python
+client = ContractClient(
+    model="gpt-4o-mini",      # default
+    temperature=0.3,          # default
+    max_text_chars=100_000,   # contracts are truncated to this budget
+)
 ```
 
 ## API
 
 | Function | Description |
 | --- | --- |
-| `read_pdf(pdf_path)` | Extract raw text from a PDF file |
+| `read_pdf(pdf_path, use_ocr=True)` | Extract raw text from a PDF file |
 | `split_into_clauses(text)` | Split text into clauses by blank lines or bullets |
-| `extract_clauses(text, api_key)` | Extract structured clauses (type, text, summary) via OpenAI |
-| `summarize_contract(text, api_key)` | Summarize a contract into business-friendly bullets |
+| `extract_clauses(text, api_key=None)` | Extract structured clauses via OpenAI |
+| `summarize_contract(text, api_key=None)` | Summarize into business-friendly bullets |
+
+## Errors
+
+All failures raise subclasses of `ContractKitError` (`InvalidApiKeyError`,
+`ContextLengthError`, `MalformedModelOutputError`, `PdfReadError`), so you can
+handle them predictably.
 
 ## Security
 
-Pass your API key explicitly or set it as the `OPENAI_API_KEY` environment
-variable. Never commit API keys to source control.
+Set your key as the `OPENAI_API_KEY` environment variable or pass it explicitly.
+Never commit API keys to source control.
 
 ## License
 

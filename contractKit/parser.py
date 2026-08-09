@@ -1,14 +1,19 @@
-def split_into_clauses(text):
-    """Naively splits text into clauses by double newlines or bullets."""
-    import re
-    clauses = re.split(r'\n\s*\n|•|- ', text)
-    return [clause.strip() for clause in clauses if clause.strip()]
+from __future__ import annotations
+
+import re
+from typing import List
 
 
+def split_into_clauses(text: str) -> List[str]:
+    """Split text into clauses by blank lines, bullets, or numbered items.
 
-# Add this at bottom of parser.py
-if __name__ == "__main__":
-    sample_text = "1. This agreement is confidential.\n\n2. Termination may occur anytime."
-    clauses = split_into_clauses(sample_text)
-    print(clauses)
+    Runs on plain text only (no LLM calls).
+    """
+    if not text:
+        return []
 
+    normalized = text.replace("\r\n", "\n")
+
+    parts = re.split(r"(?m)\n\s*\n|^\s*(?:[-*•]|\d+[.)])\s*", normalized)
+
+    return [part.strip() for part in parts if part.strip()]
